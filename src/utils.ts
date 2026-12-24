@@ -101,6 +101,7 @@ interface Emitter {
   emit(event: any, ...args: any[]): unknown;
   _ffprobeData?: any;
   _expectedDuration?(): number | undefined;
+  _frameLimits?(): number[] | undefined;
 }
 
 /** Emit 'progress' if `line` is one of ffmpeg's statistics lines. */
@@ -120,10 +121,22 @@ export function extractProgress(command: Emitter, line: string): void {
     ? command._expectedDuration()
     : Number(command._ffprobeData?.format?.duration);
 
-  if (duration && progress.time) {
-    const percent = (timemarkToSeconds(progress.time) / duration) * 100;
-    if (Number.isFinite(percent)) data.percent = Math.min(100, Math.max(0, percent));
+  const byTime = duration && progress.time
+    ? (timemarkToSeconds(progress.time) / duration) * 100
+    : NaN;
+  const limits = command._frameLimits?.();
+  let percent = byTime;
+
+  if (limits?.length === 1) {
+    // Done at the frame limit, or at the end of the input if that comes first
+    const byFrames = (data.frames / limits[0]!) * 100;
+    percent = Number.isFinite(byTime) ? Math.max(byTime, byFrames) : byFrames;
+  } else if (limits) {
+    // Several limited outputs, such as screenshots: ffmpeg counts the frames of
+    // the first one only, so nothing is known until its last report
+    percent = 'Lq' in progress || 'Lsize' in progress ? 100 : NaN;
   }
+  if (Number.isFinite(percent)) data.percent = Math.min(100, Math.max(0, percent));
 
   command.emit('progress', data);
 }

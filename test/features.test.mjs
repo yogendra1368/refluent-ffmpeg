@@ -186,6 +186,8 @@ describe('progress', () => {
     'an output duration': () => ffmpeg(file('plain.mkv')).duration(1),
     'an input seek': () => ffmpeg(file('plain.mkv')).seekInput(3),
     'an input duration': () => ffmpeg(file('plain.mkv')).inputOptions('-t 2'),
+    'a frame limit': () => ffmpeg(file('plain.mkv')).frames(10),
+    'a frame limit beyond the end': () => ffmpeg(file('plain.mkv')).outputOptions('-frames:v', 5000),
     'a quiet log level': () => ffmpeg(file('plain.mkv')).outputOptions('-loglevel', 'error')
   };
   for (const [name, make] of Object.entries(cases)) {
@@ -194,6 +196,17 @@ describe('progress', () => {
       assert.ok(seen.length > 0);
       assert.ok(seen.every((p) => p === undefined || (p >= 0 && p <= 100)), String(seen));
       assert.ok(seen.at(-1) > 90, String(seen));
+    });
+  }
+  for (const count of [1, 4]) {
+    it(`ends at 100 after ${count} screenshot(s)`, async () => {
+      const seen = [];
+      const cmd = ffmpeg(file('plain.mkv')).on('progress', (p) => seen.push(p.percent));
+      const done = settled(cmd);
+      cmd.screenshots({ count, folder: file('progress' + count) });
+      await done;
+      assert.equal(seen.at(-1), 100);
+      assert.ok(seen.slice(0, -1).every((p) => p === undefined || count === 1), String(seen));
     });
   }
   it('counts all inputs when concatenating', async () => {

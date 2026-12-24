@@ -647,6 +647,19 @@ class Command extends EventEmitter<T.CommandEvents> {
     return trim(input, this._outputs[0]!.options);
   }
 
+  /**
+   * The frame limit of each output, if they all have one.
+   * @internal
+   */
+  _frameLimits(): number[] | undefined {
+    const limits = this._outputs.map(({ video, options }) => Number(
+      ['-vframes', '-frames:v', '-frames']
+        .flatMap((name) => [video.find(name, 1)?.[0], options.find(name, 1)?.[0]])
+        .find((value) => value !== undefined)
+    ));
+    return limits.every((limit) => limit > 0) ? limits : undefined;
+  }
+
   /** Start processing. Listen for 'end' and 'error', or use `runAsync()`. */
   run(): this {
     if (!this._outputs.some((output) => 'target' in output)) {

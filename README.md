@@ -48,7 +48,7 @@ The [fluent-ffmpeg documentation](https://github.com/fluent-ffmpeg/node-fluent-f
 | Piping MP4 to a stream or HTTP response fails | Works: the output is fragmented automatically, unless you set `-movflags` |
 | MP4 from a stream often fails, because its index is at the end | Detected, and copied to a temporary file only when needed |
 | No Buffer input | `ffmpeg(buffer)` and `ffmpeg.ffprobe(buffer, cb)` |
-| `percent` is missing from progress, or ignores `-t` and `-ss` | Reported for files, streams and buffers, for the part you convert |
+| `percent` is missing from progress, or ignores `-t` and `-ss` | Reported for files, streams and buffers, for the part you convert. With several screenshots, only at the end |
 | `complexFilter()` cannot chain filters | An inner array is one chain: `[['scale=640:-2', 'fps=30'], ...]` |
 | Screenshots at percentages fail with a stream | Work |
 | `availableFilters()` is empty, and `lavfi` is "not available", on recent FFmpeg | Fixed |

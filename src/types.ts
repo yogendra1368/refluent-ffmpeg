@@ -171,7 +171,10 @@ export interface Progress {
   currentKbps: number;
   targetSize: number;
   timemark: string;
-  /** 0-100. Missing only when the input has no known duration. */
+  /**
+   * 0-100. Missing when the input has no known duration, and while several
+   * screenshots are being taken (the last report then says 100).
+   */
   percent?: number | undefined;
 }
 
