@@ -203,7 +203,7 @@ describe('Processor', function() {
       this.files.push(testFile);
 
       var ffmpegJob = this.getCommand({ source: this.testfilebig, logger: testhelper.logger, timeout: 2 })
-          .usingPreset('divx');
+          .native().usingPreset('divx');
 
       var startCalled = false;
       var reniced = false;
@@ -264,7 +264,7 @@ describe('Processor', function() {
       var self = this;
 
       command
-          .usingPreset('divx')
+          .native().usingPreset('divx')
           .on('start', function() {
             command.ffmpegProc.on('exit', function() {
               done();
@@ -299,7 +299,7 @@ describe('Processor', function() {
       this.files.push(testFile);
 
       var ffmpegJob = this.getCommand({ source: this.testfilebig, logger: testhelper.logger })
-          .usingPreset('divx');
+          .native().usingPreset('divx');
 
       var startCalled = false;
       var errorCalled = false;
@@ -335,7 +335,7 @@ describe('Processor', function() {
       this.files.push(testFile);
 
       var ffmpegJob = this.getCommand({ source: this.testfilebig, logger: testhelper.logger, timeout: 2 })
-          .usingPreset('divx');
+          .native().usingPreset('divx');
 
       var startCalled = true;
       var errorCalled = false;
@@ -1217,7 +1217,7 @@ describe('Processor', function() {
       var command = this.getCommand({ source: this.testfilebig, logger: testhelper.logger });
 
       command
-        .usingPreset('divx')
+        .native().usingPreset('divx')
         .on('start', function() {
           setTimeout(function() {
             command.kill('SIGKILL');
