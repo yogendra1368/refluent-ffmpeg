@@ -8,7 +8,7 @@ You need Node.js 20 or later, and `ffmpeg` and `ffprobe` on your `PATH` (or call
 ## Switch without changing your code
 
 ```sh
-npm install fluent-ffmpeg@npm:refluent-ffmpeg
+npm install fluent-ffmpeg@npm:@yogendra66/refluent-ffmpeg
 npm uninstall @types/fluent-ffmpeg
 ```
 
@@ -16,15 +16,15 @@ Your `require('fluent-ffmpeg')` and `import` lines keep working. To replace it i
 add this to your `package.json`:
 
 ```json
-{ "overrides": { "fluent-ffmpeg": "npm:refluent-ffmpeg@^0.1.0" } }
+{ "overrides": { "fluent-ffmpeg": "npm:@yogendra66/refluent-ffmpeg@^0.1.0" } }
 ```
 
-Or install it under its own name with `npm install refluent-ffmpeg`.
+Or install it under its own name with `npm install @yogendra66/refluent-ffmpeg`.
 
 ## Use
 
 ```ts
-import ffmpeg from 'refluent-ffmpeg';
+import ffmpeg from '@yogendra66/refluent-ffmpeg';
 
 ffmpeg('input.avi')
   .videoCodec('libx264')
