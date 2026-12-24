@@ -95,6 +95,8 @@ class Command extends EventEmitter<T.CommandEvents> {
   /** @internal */ declare _inputDurations: Array<number | undefined>;
   /** @internal */ declare _concatenates: boolean;
   /** @internal */ declare _preparing?: AbortController | undefined;
+  /** @internal */ declare _launcher?: boolean;
+  /** @internal */ declare _killedWith?: NodeJS.Signals | undefined;
 
   constructor(input?: T.InputSource | T.FfmpegCommandOptions, options?: T.FfmpegCommandOptions) {
     super();
@@ -775,6 +777,8 @@ class Command extends EventEmitter<T.CommandEvents> {
       { windowsHide: true, ...(cwd ? { cwd } : {}) }
     );
     this.ffmpegProc = proc;
+    this._launcher = !nice && binaries.isLauncher(command);
+    this._killedWith = undefined;
 
     let timer: NodeJS.Timeout | undefined;
     let settled = false;
@@ -799,7 +803,8 @@ class Command extends EventEmitter<T.CommandEvents> {
       void cleanup();
 
       if (spawnError) return settle(spawnError);
-      if (exit!.signal) return settle(new Error('ffmpeg was killed with signal ' + exit!.signal));
+      const signal = exit!.signal ?? (exit!.code ? this._killedWith : undefined);
+      if (signal) return settle(new Error('ffmpeg was killed with signal ' + signal));
       if (exit!.code) {
         const reason = utils.extractError(stderr.get());
         return settle(new Error(`ffmpeg exited with code ${exit!.code}: ${reason}`));
@@ -851,14 +856,14 @@ class Command extends EventEmitter<T.CommandEvents> {
     if (inputStream) {
       feed(inputStream.source as Readable, peeked, proc.stdin, (err) => {
         settle(inputStreamError(err));
-        proc.kill();
+        this._terminate(proc);
       });
     }
 
     if (timeout) {
       timer = setTimeout(() => {
         settle(timeoutError(timeout));
-        proc.kill();
+        this._terminate(proc);
       }, timeout * 1000);
     }
 
@@ -872,7 +877,7 @@ class Command extends EventEmitter<T.CommandEvents> {
         setTimeout(() => {
           if (written || finished) return;
           settle(new Error('Output stream closed'));
-          proc.kill();
+          this._terminate(proc);
         }, 20);
       });
       target.on('error', (err) => {
@@ -880,7 +885,7 @@ class Command extends EventEmitter<T.CommandEvents> {
         settle(Object.assign(new Error('Output stream error: ' + err.message), {
           outputStreamError: err
         }));
-        proc.kill('SIGKILL');
+        this._terminate(proc, 'SIGKILL');
       });
     } else {
       proc.stdout.setEncoding('utf8').on('data', (text) => stdout.append(text));
@@ -968,13 +973,32 @@ class Command extends EventEmitter<T.CommandEvents> {
   /** Send a signal to ffmpeg, SIGKILL by default. */
   kill(signal: NodeJS.Signals | (string & {}) = 'SIGKILL'): this {
     if (this.ffmpegProc) {
-      this.ffmpegProc.kill(signal as NodeJS.Signals);
+      this._terminate(this.ffmpegProc, signal as NodeJS.Signals);
     } else if (this._preparing) {
       this._preparing.abort(new Error('ffmpeg was killed with signal ' + signal));
     } else {
       this.logger.warn('No running ffmpeg process, cannot send signal');
     }
     return this;
+  }
+
+  /** @internal */
+  _terminate(proc: ChildProcess, signal: NodeJS.Signals = 'SIGTERM'): void {
+    const ends = ['SIGKILL', 'SIGTERM', 'SIGINT', 'SIGQUIT'].includes(signal);
+    if (!this._launcher || !ends || proc.exitCode !== null) {
+      proc.kill(signal);
+      return;
+    }
+    // Signals always end a process on Windows, so ending the whole tree is the same
+    this._killedWith = signal;
+    spawn('taskkill', ['/PID', String(proc.pid), '/T', '/F'], {
+      detached: true, // Also finishes when this process is about to exit
+      windowsHide: true,
+      stdio: 'ignore'
+    })
+      .on('error', () => proc.kill(signal))
+      .on('exit', (code) => { if (code) proc.kill(signal); })
+      .unref();
   }
 
   // ---- Recipes ----

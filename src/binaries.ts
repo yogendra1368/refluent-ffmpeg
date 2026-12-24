@@ -32,6 +32,14 @@ export function forgetPaths(): void {
   delete paths.flvtool;
 }
 
+/**
+ * Chocolatey and Scoop start the real ffmpeg from a small launcher. Killing
+ * the launcher alone would leave ffmpeg running.
+ */
+export function isLauncher(file: string): boolean {
+  return isWindows && /[\\/](chocolatey[\\/]bin|scoop[\\/]shims)[\\/]/i.test(file);
+}
+
 async function exists(file: string | undefined): Promise<string> {
   if (!file) return '';
   return access(file).then(() => file, () => '');

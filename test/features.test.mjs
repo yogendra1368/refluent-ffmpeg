@@ -232,6 +232,26 @@ describe('current ffmpeg versions', () => {
   });
 });
 
+describe('stopping', () => {
+  // With Chocolatey's or Scoop's launcher on the PATH this also covers its child process
+  const endless = () => ffmpeg('testsrc=d=600').inputFormat('lavfi').native();
+  const isGone = (name) => fs.rmSync(file(name), { maxRetries: 10, retryDelay: 100 });
+
+  it('kill() stops ffmpeg, not only its launcher', { timeout: 10000 }, async () => {
+    const cmd = endless().on('start', () => setTimeout(() => cmd.kill(), 1000));
+    await assert.rejects(cmd.saveAsync(file('killed.mkv')), /killed with signal SIGKILL/);
+    isGone('killed.mkv');
+  });
+  it('a timeout stops ffmpeg too', { timeout: 10000 }, async () => {
+    const cmd = endless();
+    cmd.options.timeout = 1;
+    const exited = new Promise((r) => cmd.on('start', () => cmd.ffmpegProc.on('exit', r)));
+    await assert.rejects(cmd.saveAsync(file('late.mkv')), /timeout/);
+    await exited;
+    isGone('late.mkv');
+  });
+});
+
 describe('API', () => {
   it('works without new, as a parent class, and with util.inherits', () => {
     class Mine extends ffmpeg {}

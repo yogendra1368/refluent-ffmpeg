@@ -54,6 +54,7 @@ The [fluent-ffmpeg documentation](https://github.com/fluent-ffmpeg/node-fluent-f
 | `availableFilters()` is empty, and `lavfi` is "not available", on recent FFmpeg | Fixed |
 | `end` can come before the output file stream is fully written | Waits for file streams and HTTP responses |
 | Cloning a command that has outputs throws | Works |
+| On Windows, `kill()` and timeouts leave FFmpeg running if Chocolatey or Scoop installed it | The real FFmpeg is stopped |
 
 ## What is new
 

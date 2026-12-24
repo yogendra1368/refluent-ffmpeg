@@ -149,7 +149,8 @@ describe('Processor', function() {
           async.each(self.files, function(file, cb) {
             fs.exists(file, function(exists) {
               if (exists) {
-                fs.unlink(file, cb);
+                // Windows can keep the file of a killed process locked for a moment
+                fs.rm(file, { maxRetries: 10, retryDelay: 100 }, cb);
               } else {
                 if (self.outputs.length) {
                   testhelper.logOutput(self.outputs[0][0], self.outputs[0][1]);
