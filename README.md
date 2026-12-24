@@ -40,6 +40,7 @@ const info = await ffmpeg.ffprobeAsync('output.mp4');
 ```
 
 The [fluent-ffmpeg documentation](https://github.com/fluent-ffmpeg/node-fluent-ffmpeg#readme) applies as it is.
+For the background, read [why this exists and how the MP4 fixes work](https://dev.to/yogendranath_babu/fluent-ffmpeg-is-deprecated-here-is-a-replacement-that-needs-no-code-changes-4chg).
 
 ## What is fixed
 
